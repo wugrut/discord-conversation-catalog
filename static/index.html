@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Discord Conversation Catalog</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Auth Gate Modal -->
+  <div id="auth-overlay" class="overlay hidden">
+    <div class="auth-card">
+      <div class="brand-badge">DC</div>
+      <h2>Catalog Access Required</h2>
+      <p class="muted">Enter the server passcode to browse cataloged Discord conversations.</p>
+      <form id="auth-form">
+        <input id="auth-passcode" type="password" placeholder="Enter passcode..." autocomplete="current-password" required />
+        <div id="auth-error" class="error-text hidden"></div>
+        <button type="submit" class="btn primary full">Unlock Catalog</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- App Layout -->
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand-badge">DC</div>
+        <div>
+          <div class="brand-title">Discord Catalog</div>
+          <div class="brand-sub">Local Archive &amp; LAN UI</div>
+        </div>
+      </div>
+
+      <nav class="nav-list">
+        <button class="nav-btn active" data-view="overview">
+          <span class="nav-icon">&#9638;</span> Overview
+        </button>
+        <button class="nav-btn" data-view="users">
+          <span class="nav-icon">&#128101;</span> Users
+        </button>
+        <button class="nav-btn" data-view="conversations">
+          <span class="nav-icon">&#128172;</span> Conversations
+        </button>
+        <button class="nav-btn" data-view="search">
+          <span class="nav-icon">&#128269;</span> Global Search
+        </button>
+        <button class="nav-btn" data-view="scanner">
+          <span class="nav-icon">&#128193;</span> Scanner &amp; LAN
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div id="lan-pill" class="lan-pill">
+          <span class="dot online"></span>
+          <span id="lan-pill-text">Connecting...</span>
+        </div>
+        <button id="logout-btn" class="btn ghost small full hidden">Sign Out</button>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <!-- OVERVIEW VIEW -->
+      <section id="view-overview" class="view active">
+        <header class="view-header">
+          <div>
+            <h1>Conversation Catalog Overview</h1>
+            <p class="muted">Indexed local Discord archives organized by user and channel.</p>
+          </div>
+          <div class="header-actions">
+            <button id="btn-quick-scan" class="btn primary">Scan Saved Sources</button>
+            <button id="btn-load-demo" class="btn secondary">Load Sample Data</button>
+          </div>
+        </header>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Cataloged Users</div>
+            <div class="kpi-value" id="kpi-users">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Conversations</div>
+            <div class="kpi-value" id="kpi-convos">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Indexed Messages</div>
+            <div class="kpi-value" id="kpi-messages">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Starred</div>
+            <div class="kpi-value" id="kpi-starred">0</div>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="panel">
+            <div class="panel-header">
+              <h2>Top Users</h2>
+              <button class="link-btn" data-jump="users">View all</button>
+            </div>
+            <div id="overview-top-users" class="list-stack"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h2>Recent Conversations</h2>
+              <button class="link-btn" data-jump="conversations">View all</button>
+            </div>
+            <div id="overview-recent-convos" class="list-stack"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Connect From Another Computer</h2>
+          </div>
+          <div id="overview-network-box" class="network-box"></div>
+        </div>
+      </section>
+
+      <!-- USERS VIEW -->
+      <section id="view-users" class="view">
+        <header class="view-header">
+          <div>
+            <h1>Users Directory</h1>
+            <p class="muted">Select any user to inspect all conversations and messages associated with them.</p>
+          </div>
+        </header>
+
+        <div class="toolbar">
+          <input id="users-search" type="search" placeholder="Filter by username, display name, ID, or notes..." />
+          <select id="users-sort">
+            <option value="messages">Sort: Most Messages</option>
+            <option value="conversations">Sort: Most Conversations</option>
+            <option value="recent">Sort: Most Recent</option>
+            <option value="name">Sort: Name (A-Z)</option>
+          </select>
+        </div>
+
+        <div class="split-layout">
+          <div class="panel list-pane">
+            <div id="users-list" class="list-stack"></div>
+          </div>
+          <div class="panel detail-pane" id="user-detail-pane">
+            <div class="empty-state">Select a user from the directory to view their cataloged conversations.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CONVERSATIONS VIEW -->
+      <section id="view-conversations" class="view">
+        <header class="view-header">
+          <div>
+            <h1>Conversations Catalog</h1>
+            <p class="muted">Browse DMs and server channels, filter by user, tag/categorize, and export.</p>
+          </div>
+        </header>
+
+        <div class="toolbar">
+          <input id="convos-search" type="search" placeholder="Filter by channel name, server, category, or notes..." />
+          <select id="convos-type">
+            <option value="">All Types</option>
+            <option value="DM">Direct Messages</option>
+            <option value="GROUP_DM">Group DMs</option>
+            <option value="SERVER_CHANNEL">Server Channels</option>
+            <option value="THREAD">Threads</option>
+          </select>
+          <select id="convos-sort">
+            <option value="recent">Sort: Most Recent</option>
+            <option value="messages">Sort: Most Messages</option>
+            <option value="name">Sort: Name (A-Z)</option>
+            <option value="oldest">Sort: Oldest First</option>
+          </select>
+          <label class="checkbox-pill">
+            <input type="checkbox" id="convos-starred" /> Starred only
+          </label>
+        </div>
+
+        <div class="split-layout">
+          <div class="panel list-pane">
+            <div id="convos-list" class="list-stack"></div>
+          </div>
+          <div class="panel detail-pane" id="convo-detail-pane">
+            <div class="empty-state">Select a conversation to read messages, filter by participant, or edit catalog metadata.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SEARCH VIEW -->
+      <section id="view-search" class="view">
+        <header class="view-header">
+          <div>
+            <h1>Global Full-Text Search</h1>
+            <p class="muted">Instant SQLite FTS5 search across all indexed Discord messages.</p>
+          </div>
+        </header>
+
+        <form id="global-search-form" class="toolbar">
+          <input id="global-search-input" type="search" placeholder="Search message text or author name..." required />
+          <input id="global-search-from" type="date" title="From date" />
+          <input id="global-search-to" type="date" title="To date" />
+          <button type="submit" class="btn primary">Search</button>
+        </form>
+
+        <div class="panel">
+          <div id="search-meta" class="muted small-text"></div>
+          <div id="search-results" class="list-stack">
+            <div class="empty-state">Enter keywords above to search across every cataloged conversation.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCANNER & LAN VIEW -->
+      <section id="view-scanner" class="view">
+        <header class="view-header">
+          <div>
+            <h1>Local PC Scanner &amp; Network Access</h1>
+            <p class="muted">Point to Discord Data Packages (.zip or extracted folders) or DiscordChatExporter files on this PC.</p>
+          </div>
+          <button id="btn-scan-all" class="btn primary">Scan All Sources</button>
+        </header>
+
+        <div id="scan-progress-banner" class="panel progress-banner hidden">
+          <div class="progress-title">Scanning in progress...</div>
+          <div id="scan-progress-text" class="muted small-text"></div>
+        </div>
+
+        <div class="two-col">
+          <div class="panel">
+            <h2>Add Local PC Folder or File</h2>
+            <p class="muted small-text">Enter a path on the host PC (e.g. <code>C:\Users\You\Downloads\package.zip</code> or a folder of exports).</p>
+            <form id="add-source-form" class="stack-form">
+              <input id="source-path-input" type="text" placeholder="C:\path\to\discord_package.zip or folder" required />
+              <input id="source-label-input" type="text" placeholder="Optional label (e.g. 2026 Discord Export)" />
+              <button type="submit" class="btn primary">Add &amp; Save Source</button>
+            </form>
+
+            <hr class="divider" />
+
+            <h2>Upload Export From Any Computer</h2>
+            <p class="muted small-text">Upload a <code>.zip</code>, <code>.json</code>, <code>.csv</code>, or <code>.txt</code> export directly from your browser.</p>
+            <div class="upload-row">
+              <input id="upload-file-input" type="file" accept=".zip,.json,.csv,.txt,.ndjson" />
+              <button id="btn-upload-file" class="btn secondary">Upload &amp; Scan</button>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h2>Network &amp; Remote Access</h2>
+            <div id="scanner-network-box" class="network-box"></div>
+            <p class="muted small-text" style="margin-top: 12px;">
+              Tip: If another PC on your Wi-Fi/LAN cannot connect, allow TCP port <code>8765</code> in Windows Defender Firewall (see README).
+            </p>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>Saved Scan Sources</h2>
+          <div id="sources-list" class="list-stack"></div>
+        </div>
+
+        <div class="panel">
+          <h2>Recent Scan History</h2>
+          <div id="scan-history-list" class="list-stack"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/app.js"></script>
+</body>
+</html>

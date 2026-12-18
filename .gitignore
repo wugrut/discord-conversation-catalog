@@ -1,0 +1,17 @@
+# Local catalog database and scanned/uploaded Discord exports (keep private!)
+data/
+*.db
+*.db-wal
+*.db-shm
+uploads/
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Secrets / local config
+.env
+config.local.json
